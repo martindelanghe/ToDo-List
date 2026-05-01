@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To Do</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='2' width='24' height='28' rx='3' fill='%23f5ede0'/><rect x='4' y='2' width='24' height='9' rx='3' fill='%23c8a882'/><rect x='4' y='7' width='24' height='4' fill='%23c8a882'/><polyline points='8,19 13,24 24,13' fill='none' stroke='%23795230' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: #fff;
+      padding: 20px 32px 16px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+
+    .add-form { display: flex; gap: 10px; align-items: center; }
+
+    .add-input {
+      flex: 1;
+      border: none;
+      border-bottom: 1px solid #ddd;
+      background: transparent;
+      font-size: 15px;
+      padding: 4px 0;
+      outline: none;
+      color: #555;
+    }
+    .add-input::placeholder { color: #bbb; }
+    .add-input:focus { border-bottom-color: #555; color: #1a1a1a; }
+
+    .add-date {
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 13px;
+      color: #666;
+      outline: none;
+      background: #fafafa;
+    }
+    .add-date:focus { border-color: #999; }
+
+    .btn-tomorrow {
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #555;
+      background: #fafafa;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-tomorrow:hover { background: #f0f0f0; border-color: #bbb; color: #1a1a1a; }
+
+    .btn-sort {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 1px 6px;
+      cursor: pointer;
+      background: none;
+      color: #bbb;
+    }
+    .btn-sort:hover { color: #666; border-color: #ddd; }
+    .btn-sort.active { color: #1a1a1a; border-color: #ccc; background: #f0f0f0; }
+
+    .stats {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      color: #aaa;
+      text-transform: uppercase;
+      padding: 20px 32px 0;
+    }
+
+    .main {
+      padding: 10px 32px 32px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .column-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 14px 0 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #aaa;
+      text-transform: uppercase;
+      border-bottom: 1px solid #e8e8e8;
+      margin-bottom: 10px;
+    }
+
+    .todo-item {
+      background: #fff;
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      border: 1px solid #ebebeb;
+      position: relative;
+      transition: box-shadow 0.1s;
+    }
+    .todo-item:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .todo-item.dragging { opacity: 0.35; }
+    .todo-item.drag-over { border-top: 2px solid #1a1a1a; border-radius: 0 0 8px 8px; }
+
+    .drag-handle {
+      color: #ccc;
+      cursor: grab;
+      font-size: 13px;
+      padding-top: 2px;
+      user-select: none;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .drag-handle:hover { color: #999; }
+    .drag-handle:active { cursor: grabbing; }
+
+    .todo-checkbox {
+      width: 15px;
+      height: 15px;
+      margin-top: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+      accent-color: #444;
+    }
+
+    .todo-content { flex: 1; min-width: 0; }
+
+    .todo-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #1a1a1a;
+      word-break: break-word;
+    }
+    .completed .todo-text {
+      text-decoration: line-through;
+      color: #bbb;
+    }
+
+    .todo-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .badge-today {
+      font-size: 10px;
+      font-weight: 700;
+      background: #f59e0b;
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .deadline-display {
+      font-size: 11px;
+      color: #bbb;
+      cursor: pointer;
+      border-bottom: 1px dashed transparent;
+    }
+    .deadline-display:hover { color: #888; border-bottom-color: #ccc; }
+
+    .deadline-input {
+      font-size: 11px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 1px 5px;
+      outline: none;
+      background: #fafafa;
+    }
+
+    .delete-btn {
+      display: none;
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      padding: 0 2px;
+      flex-shrink: 0;
+      margin-top: -1px;
+    }
+    .delete-btn:hover { color: #e00; }
+    .todo-item:hover .delete-btn { display: block; }
+
+    .empty { color: #ccc; font-size: 13px; padding: 8px 0; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>To Do</h1>
+  <div class="add-form">
+    <input class="add-input" id="addInput" type="text" placeholder="What needs to be done today? Press Enter to add.">
+    <button class="btn-tomorrow" id="btnTomorrow">Tomorrow</button>
+    <input class="add-date" id="addDate" type="date">
+  </div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="main">
+  <div>
+    <div class="column-header">
+      <span id="dateLabel"></span>
+      <span style="display:flex;align-items:center;gap:8px;">
+        <button class="btn-sort" id="btnSort">Sort by date</button>
+        ID TODAY
+      </span>
+    </div>
+    <div id="activeList"></div>
+  </div>
+  <div>
+    <div class="column-header">
+      <span id="dateLabel2"></span>
+      <span>ID DONE</span>
+    </div>
+    <div id="doneList"></div>
+  </div>
+</div>
+
+<script>
+  const KEY = 'todos';
+  let draggingId = null;
+  let sortByDate = false;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch { return []; }
+  }
+
+  function save(todos) {
+    localStorage.setItem(KEY, JSON.stringify(todos));
+  }
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function fmtDate(d) {
+    if (!d) return '';
+    const [y, m, day] = d.split('-');
+    return `${y}/${m}/${day}`;
+  }
+
+  function newId() {
+    return 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+  }
+
+  function recompact(todos) {
+    todos.filter(t => !t.completed).sort((a, b) => a.order - b.order).forEach((t, i) => t.order = i);
+  }
+
+  function render() {
+    const todos = load();
+    const today = todayStr();
+
+    const active = todos.filter(t => !t.completed).sort(sortByDate
+      ? (a, b) => {
+          if (!a.deadline && !b.deadline) return a.order - b.order;
+          if (!a.deadline) return 1;
+          if (!b.deadline) return -1;
+          return a.deadline.localeCompare(b.deadline);
+        }
+      : (a, b) => a.order - b.order);
+    const done = todos.filter(t => t.completed).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+
+    document.getElementById('stats').textContent = `ACTIVE: ${active.length} TASK${active.length !== 1 ? 'S' : ''}`;
+    document.getElementById('btnSort').classList.toggle('active', sortByDate);
+
+    const label = todayStr().replace(/-/g, '/');
+    document.getElementById('dateLabel').textContent = label;
+    document.getElementById('dateLabel2').textContent = label;
+
+    const activeList = document.getElementById('activeList');
+    const doneList = document.getElementById('doneList');
+    activeList.innerHTML = '';
+    doneList.innerHTML = '';
+
+    if (active.length === 0) activeList.innerHTML = '<div class="empty">Nothing here. Add something above.</div>';
+    if (done.length === 0) doneList.innerHTML = '<div class="empty">Nothing completed yet.</div>';
+
+    active.forEach(t => activeList.appendChild(buildItem(t, today, false, sortByDate)));
+    done.forEach(t => doneList.appendChild(buildItem(t, today, true, false)));
+  }
+
+  function buildItem(todo, today, isDone, disableDrag) {
+    const div = document.createElement('div');
+    div.className = 'todo-item' + (isDone ? ' completed' : '');
+    div.dataset.id = todo.id;
+
+    if (!isDone && !disableDrag) {
+      div.draggable = true;
+      div.addEventListener('dragstart', e => {
+        draggingId = todo.id;
+        div.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      div.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (todo.id !== draggingId) div.classList.add('drag-over');
+      });
+      div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
+      div.addEventListener('drop', e => {
+        e.preventDefault();
+        div.classList.remove('drag-over');
+        if (!draggingId || draggingId === todo.id) return;
+        const todos = load();
+        const active = todos.filter(t => !t.completed).sort((a, b) => a.order - b.order);
+        const fromIdx = active.findIndex(t => t.id === draggingId);
+        const toIdx = active.findIndex(t => t.id === todo.id);
+        if (fromIdx === -1 || toIdx === -1) return;
+        const [moved] = active.splice(fromIdx, 1);
+        active.splice(toIdx, 0, moved);
+        active.forEach((t, i) => t.order = i);
+        save(todos);
+        render();
+      });
+      div.addEventListener('dragend', () => {
+        div.classList.remove('dragging');
+        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        draggingId = null;
+      });
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '⠿';
+      div.appendChild(handle);
+    }
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'todo-checkbox';
+    cb.checked = isDone;
+    cb.addEventListener('change', () => {
+      const todos = load();
+      const t = todos.find(t => t.id === todo.id);
+      if (!t) return;
+      t.completed = !t.completed;
+      t.completedAt = t.completed ? new Date().toISOString() : null;
+      save(todos);
+      render();
+    });
+    div.appendChild(cb);
+
+    const content = document.createElement('div');
+    content.className = 'todo-content';
+
+    const text = document.createElement('div');
+    text.className = 'todo-text';
+    text.textContent = todo.text;
+    content.appendChild(text);
+
+    const meta = document.createElement('div');
+    meta.className = 'todo-meta';
+
+    if (!isDone) {
+      if (todo.deadline === today) {
+        const badge = document.createElement('span');
+        badge.className = 'badge-today';
+        badge.textContent = 'Today';
+        meta.appendChild(badge);
+      }
+
+      const dl = document.createElement('span');
+      dl.className = 'deadline-display';
+      dl.textContent = todo.deadline && todo.deadline !== today ? fmtDate(todo.deadline) : (todo.deadline ? '' : 'Add date');
+      dl.title = 'Click to set deadline';
+      dl.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'date';
+        input.className = 'deadline-input';
+        if (todo.deadline) input.value = todo.deadline;
+        const commit = () => {
+          const todos = load();
+          const t = todos.find(t => t.id === todo.id);
+          if (t) t.deadline = input.value || null;
+          save(todos);
+          render();
+        };
+        input.addEventListener('blur', commit);
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { commit(); input.blur(); }
+          if (e.key === 'Escape') render();
+        });
+        dl.replaceWith(input);
+        input.focus();
+      });
+      meta.appendChild(dl);
+    }
+
+    content.appendChild(meta);
+    div.appendChild(content);
+
+    const del = document.createElement('button');
+    del.className = 'delete-btn';
+    del.textContent = '×';
+    del.title = 'Delete';
+    del.addEventListener('click', () => {
+      const todos = load().filter(t => t.id !== todo.id);
+      recompact(todos);
+      save(todos);
+      render();
+    });
+    div.appendChild(del);
+
+    return div;
+  }
+
+  function submitAdd() {
+    const text = document.getElementById('addInput').value.trim();
+    if (!text) return;
+    const deadline = document.getElementById('addDate').value || null;
+    const todos = load();
+    const maxOrder = todos.filter(t => !t.completed).reduce((m, t) => Math.max(m, t.order), -1);
+    todos.push({ id: newId(), text, completed: false, order: maxOrder + 1, deadline, tags: [], completedAt: null });
+    save(todos);
+    render();
+    document.getElementById('addInput').value = '';
+    document.getElementById('addDate').value = '';
+  }
+
+  document.getElementById('addInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitAdd(); });
+  document.getElementById('addDate').addEventListener('keydown', e => { if (e.key === 'Enter') submitAdd(); });
+  document.getElementById('btnTomorrow').addEventListener('click', () => {
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    document.getElementById('addDate').value = d.toISOString().slice(0, 10);
+    submitAdd();
+  });
+
+  document.getElementById('btnSort').addEventListener('click', () => { sortByDate = !sortByDate; render(); });
+
+  // Refresh "Today" badge when day rolls over
+  let lastDay = todayStr();
+  setInterval(() => { const d = todayStr(); if (d !== lastDay) { lastDay = d; render(); } }, 60000);
+
+  render();
+</script>
+</body>
+</html>
